@@ -168,14 +168,25 @@ class RegistryRules(unittest.TestCase):
         r = Registry([("A", "a", 524288), ("B", "b")])
         self.assertEqual(r.placeholder(r.slots[0], 0)["meta"]["n_ctx"], 524288)
         self.assertEqual(r.placeholder(r.slots[1], 0)["meta"]["n_ctx"], 0)
+        # the context also as the top-level field OpenAI-shaped clients read; a model not checked yet says only
+        # what the config knows
+        self.assertEqual(r.placeholder(r.slots[0], 0)["context_length"], 524288)
+        self.assertNotIn("context_length", r.placeholder(r.slots[1], 0))
         svc = service("A")
         svc.loading = True
         svc.engine.max_context = 0
         svc.engine.configured_ctx = 524288
         self.assertEqual(svc.model_entry()["status"]["value"], "loading")
         self.assertEqual(svc.model_entry()["meta"]["n_ctx"], 524288)
+        self.assertEqual(svc.model_entry()["context_length"], 524288)
         svc.engine.known_ctx = 262144
         self.assertEqual(svc.model_entry()["meta"]["n_ctx"], 262144)
+        self.assertEqual(svc.model_entry()["context_length"], 262144)
+
+    def test_model_entry_names_the_effort_tiers_the_dialect_takes(self):
+        svc = service("A")
+        self.assertEqual(svc.model_entry()["reasoning"]["supported_efforts"],
+                         ["none", "low", "medium", "high", "xhigh", "max"])   # dialect_for(None) is the Qwen one
 
 
 class BackgroundChecks(unittest.TestCase):
