@@ -188,6 +188,13 @@ class RegistryRules(unittest.TestCase):
         self.assertEqual(svc.model_entry()["reasoning"]["supported_efforts"],
                          ["none", "low", "medium", "high", "xhigh", "max"])   # dialect_for(None) is the Qwen one
 
+    def test_model_entry_omits_an_unknown_context(self):
+        svc = service("A")
+        svc.engine.max_context = 0          # the mock engine knows no configured context either
+        row = svc.model_entry()
+        self.assertEqual(row["meta"]["n_ctx"], 0)
+        self.assertNotIn("context_length", row)
+
 
 class BackgroundChecks(unittest.TestCase):
     def a(self, **kw):
